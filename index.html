@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>反脆弱な冒険者 - Antifragile Adventure</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- Header -->
+        <header>
+            <h1>🛡️ 反脆弱な冒険者</h1>
+            <p class="subtitle">ゆらぎと失敗から学び、強くなる冒険</p>
+        </header>
+
+        <!-- Tutorial Modal -->
+        <div id="tutorial-modal" class="modal">
+            <div class="modal-content">
+                <h2>ゲームの目的</h2>
+                <p>あなたは小さな村の冒険者です。毎日、限られたリソースを使って村を発展させましょう。</p>
+                <h3>重要なポイント：</h3>
+                <ul>
+                    <li>🌾 <strong>安全な農業</strong>：確実だけど、成長は遅い</li>
+                    <li>🗺️ <strong>リスキーな探索</strong>：失敗もあるけど、成功すると大きく成長</li>
+                    <li>💡 <strong>失敗は学び</strong>：失敗するほど「凸性ボーナス」が溜まり、次の成功が大きくなる</li>
+                    <li>⚖️ <strong>バランスが鍵</strong>：安全と冒険を上手く組み合わせよう</li>
+                </ul>
+                <button id="start-game" class="btn-primary">冒険を始める</button>
+            </div>
+        </div>
+
+        <!-- Game Stats -->
+        <div id="stats-panel">
+            <div class="stat-card">
+                <div class="stat-label">村の繁栄度</div>
+                <div class="stat-value" id="prosperity">1000</div>
+                <div class="stat-subtext">目標: 5000</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">凸性ボーナス</div>
+                <div class="stat-value" id="convexity-bonus">1.0x</div>
+                <div class="stat-subtext">成功時の倍率</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">経過日数</div>
+                <div class="stat-value" id="days">0</div>
+                <div class="stat-subtext">日目</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">学習レベル</div>
+                <div class="stat-value" id="learning-level">1</div>
+                <div class="stat-subtext">失敗から学んだ回数</div>
+            </div>
+        </div>
+
+        <!-- Barbell Strategy UI -->
+        <div id="strategy-panel">
+            <h2>📊 今日の戦略（バーベル戦略）</h2>
+            <p class="help-text">スライダーで安全と冒険のバランスを決めよう</p>
+
+            <div class="strategy-visual">
+                <div class="barbell-container">
+                    <div class="barbell-side safe-side" id="safe-bar">
+                        <span class="barbell-label">🌾 安全</span>
+                        <span class="barbell-percentage" id="safe-percentage">70%</span>
+                    </div>
+                    <div class="barbell-connector"></div>
+                    <div class="barbell-side risky-side" id="risky-bar">
+                        <span class="barbell-label">🗺️ 冒険</span>
+                        <span class="barbell-percentage" id="risky-percentage">30%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="slider-container">
+                <label for="allocation-slider">
+                    <span class="slider-label-left">安全 🌾</span>
+                    <input type="range" id="allocation-slider" min="0" max="100" value="30" step="5">
+                    <span class="slider-label-right">冒険 🗺️</span>
+                </label>
+                <div class="slider-value">冒険の割合: <span id="slider-value">30</span>%</div>
+            </div>
+
+            <div class="expected-outcomes">
+                <div class="outcome-card safe-outcome">
+                    <h4>🌾 安全な農業</h4>
+                    <div class="outcome-detail">
+                        <span>投資:</span>
+                        <span id="safe-investment">70</span> リソース
+                    </div>
+                    <div class="outcome-detail">
+                        <span>期待収益:</span>
+                        <span id="safe-expected">+70</span>
+                    </div>
+                    <div class="outcome-detail success">
+                        <span>リスク:</span>
+                        <span>ほぼ0%</span>
+                    </div>
+                </div>
+
+                <div class="outcome-card risky-outcome">
+                    <h4>🗺️ リスキーな探索</h4>
+                    <div class="outcome-detail">
+                        <span>投資:</span>
+                        <span id="risky-investment">30</span> リソース
+                    </div>
+                    <div class="outcome-detail">
+                        <span>期待収益:</span>
+                        <span id="risky-expected">+45 〜 +150</span>
+                    </div>
+                    <div class="outcome-detail warning">
+                        <span>リスク:</span>
+                        <span>失敗で-<span id="max-loss">15</span> (上限あり)</span>
+                    </div>
+                </div>
+            </div>
+
+            <button id="execute-day" class="btn-primary btn-large">⏱️ 今日を実行する</button>
+        </div>
+
+        <!-- Event Log -->
+        <div id="event-panel">
+            <h2>📜 冒険の記録</h2>
+            <div id="event-log">
+                <div class="event-item welcome">
+                    <span class="event-icon">🌅</span>
+                    <span class="event-text">新しい冒険の始まりです。賢く選択して村を繁栄させましょう！</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Knowledge Panel -->
+        <div id="knowledge-panel">
+            <h2>📚 学んだ知識</h2>
+            <div id="knowledge-list">
+                <div class="knowledge-item locked">
+                    <span class="knowledge-icon">🔒</span>
+                    <span class="knowledge-text">失敗を経験すると新しい知識が解放されます</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Panel -->
+        <div id="charts-panel">
+            <h2>📈 成長の軌跡</h2>
+            <canvas id="prosperity-chart" width="600" height="200"></canvas>
+            <div class="chart-legend">
+                <span class="legend-item"><span class="legend-dot green"></span>村の繁栄度</span>
+                <span class="legend-item"><span class="legend-dot blue"></span>凸性ボーナス</span>
+            </div>
+        </div>
+
+        <!-- Help Button -->
+        <button id="help-btn" class="btn-help" title="ヘルプ">❓</button>
+
+        <!-- Victory Modal -->
+        <div id="victory-modal" class="modal">
+            <div class="modal-content victory-content">
+                <h2>🎉 おめでとうございます！</h2>
+                <p>村の繁栄度が目標を達成しました！</p>
+                <div id="victory-stats"></div>
+                <button id="play-again" class="btn-primary">もう一度プレイ</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/convexity-engine.js"></script>
+    <script src="js/barbell-strategy.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
